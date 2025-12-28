@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>My Iris</title>
+    <link href="https://fonts.googleapis.com/css2?family=Architects+Daughter&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/page-flip@2.0.7/dist/js/page-flip.browser.min.js"></script>
+    <style>
+        body { margin: 0; background: #1a1a1a url('https://images.unsplash.com/photo-1513519245088-0e12902e35ca?q=80&w=2000') center/cover no-repeat; height: 100vh; overflow: hidden; display: flex; justify-content: center; align-items: center; user-select: none; -webkit-tap-highlight-color: transparent; }
+        .book-container { width: 95vw; height: 85vh; filter: drop-shadow(0 35px 50px rgba(0,0,0,0.9)); }
+        .page { background: #fdfaf1; padding: 30px; border: 1px solid #e0ddd5; font-family: 'Architects Daughter', cursive; display: flex; flex-direction: column; box-shadow: inset 10px 0 20px rgba(0,0,0,0.05); width: 400px; height: 600px; box-sizing: border-box; }
+        .chapter-header { font-size: 1.1rem; color: #2c3e50; border-bottom: 1px solid #dcd0b9; margin-bottom: 15px; font-weight: bold; text-align: center; }
+        .text-content { flex-grow: 1; font-size: 1.05rem; line-height: 1.6; color: #333; text-align: justify; overflow: hidden; }
+        .page-footer { margin-top: auto; text-align: center; font-size: 0.9rem; color: #999; }
+        .center { justify-content: center; align-items: center; text-align: center; }
+        h1 { font-size: 2.5rem; color: #2c3e50; }
+        ul { list-style: none; padding: 0; text-align: left; font-size: 0.75rem; column-count: 2; margin-top: 10px; }
+        li { margin-bottom: 4px; border-bottom: 1px dotted #ccc; }
+    </style>
+</head>
+<body oncontextmenu="return false;">
+    <audio id="m" loop><source src="sadmusic.mp3" type="audio/mpeg"></audio>
+    <audio id="s"><source src="https://www.soundjay.com/misc/sounds/page-flip-01a.mp3" type="audio/mpeg"></audio>
+    
+    <div class="book-container"><div id="book">
+        <div class="page center" data-density="hard">
+            <h1>MY IRIS</h1>
+            <p>Tap anywhere to begin...<br>(Music Enabled)</p>
+        </div>
+    </div></div>
+
+    <script>
+        fetch('story.json').then(r => r.json()).then(data => {
+            const book = document.getElementById('book');
+            const m = document.getElementById('m'), s = document.getElementById('s');
+            
+            // Unlock audio on first tap
+            document.body.addEventListener('click', () => { m.play().catch(()=>{}); }, { once: true });
+
+            // 1. Generate Table of Contents
+            const tocPage = document.createElement('div');
+            tocPage.className = 'page';
+            let tocHtml = '<div class="chapter-header">Index</div><ul>';
+            data.forEach(item => { tocHtml += `<li>${item.chapter}. ${item.title}</li>`; });
+            tocHtml += '</ul><div class="page-footer">- i -</div>';
+            tocPage.innerHTML = tocHtml;
+            book.appendChild(tocPage);
+
+            // 2. Auto-Split Text into physical pages
+            data.forEach(item => {
+                let words = item.content.split(' ');
+                let wordIndex = 0;
+
+                while (wordIndex < words.length) {
+                    const page = document.createElement('div');
+                    page.className = 'page';
+                    const isCont = wordIndex > 0 ? ' (cont.)' : '';
+                    page.innerHTML = `<div class="chapter-header">Ch. ${item.chapter}: ${item.title}${isCont}</div><div class="text-content"></div><div class="page-footer"></div>`;
+                    
+                    document.body.appendChild(page);
+                    const contentDiv = page.querySelector('.text-content');
+                    
+                    let visibleText = "";
+                    while (wordIndex < words.length) {
+                        contentDiv.innerText = visibleText + words[wordIndex] + " ";
+                        if (contentDiv.scrollHeight > contentDiv.offsetHeight) {
+                            contentDiv.innerText = visibleText; 
+                            break;
+                        }
+                        visibleText += words[wordIndex++] + " ";
+                    }
+                    document.body.removeChild(page);
+                    book.appendChild(page);
+                }
+            });
+
+            // 3. Start the Engine
+            const pageFlip = new St.PageFlip(book, {
+                width: 400, height: 600, size: "stretch",
+                showCover: true, usePortrait: true, flippingTime: 800
+            });
+            pageFlip.loadFromHTML(document.querySelectorAll('.page'));
+
+            // Set final page numbers
+            document.querySelectorAll('.page-footer').forEach((f, i) => { if(i > 0) f.innerText = `- ${i} -`; });
+            
+            pageFlip.on('flip', () => { s.currentTime = 0; s.play().catch(()=>{}); });
+        }).catch(err => {
+            alert("Check if story.json is in your GitHub folder and has [ ] brackets!");
+            console.error(err);
+        });
+    </script>
+</body>
+</html>
